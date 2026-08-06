@@ -33,9 +33,9 @@ export interface AppConfig {
 }
 
 export const APP_CONFIG_DEFAULTS: AppConfig = {
-  companyName: 'Murf AI',
-  pageTitle: 'Voice Agent Starter',
-  pageDescription: 'A voice agent powered by Murf Falcon — the fastest TTS API',
+  companyName: 'RupeeWise AI',
+  pageTitle: 'Indian Financial Services Voice AI',
+  pageDescription: 'Your Indian Financial Assistant powered by Murf Falcon TTS — Banking, UPI, Loans & Financial Literacy',
 
   supportsChatInput: true,
   supportsVideoInput: true,
@@ -43,10 +43,13 @@ export const APP_CONFIG_DEFAULTS: AppConfig = {
   isPreConnectBufferEnabled: true,
 
   logo: '/murf-logo.svg',
-  accent: '#6366F1',
+  accent: '#00f0ff',
   logoDark: '/murf-logo-dark.svg',
-  accentDark: '#818cf8',
-  startButtonText: 'Start talking',
+  accentDark: '#00f0ff',
+  startButtonText: 'Talk to Financial Assistant',
+  audioVisualizerType: 'aura',
+  audioVisualizerColor: '#00f0ff',
+  audioVisualizerColorDark: '#00f0ff',
 
   // optional: audio visualization configuration
   // audioVisualizerType: 'bar',

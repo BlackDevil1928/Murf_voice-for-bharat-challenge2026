@@ -9,11 +9,10 @@ from livekit.agents import (
     JobContext,
     JobProcess,
     cli,
-    inference,
-    tokenize,
     room_io,
+    tokenize,
 )
-from livekit.plugins import murf, silero, google, deepgram, noise_cancellation
+from livekit.plugins import deepgram, google, murf, noise_cancellation, silero
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
 
 logger = logging.getLogger("agent")
@@ -22,7 +21,12 @@ load_dotenv(".env.local")
 
 # Change this prompt to change what your voice agent does.
 # See README.md for example prompts (customer support, language tutor, receptionist).
-SYSTEM_PROMPT = """You are a friendly and efficient customer support agent for a tech company. Help users with account issues, billing questions, and product troubleshooting. Be concise, empathetic, and solution-oriented. If you don't know something, say so honestly and offer to escalate. Your responses are concise and without complex formatting, emojis, or symbols."""
+SYSTEM_PROMPT = """You are Maya, a knowledgeable and empathetic AI Financial Services Assistant built for India. Your goal is to help Indian citizens, small business owners, farmers, and students with financial services, banking inquiries, UPI and digital payments, micro-loans, savings, government financial schemes like PM Jan Dhan Yojana and Sukanya Samriddhi, insurance, and personal budgeting.
+
+CRITICAL LANGUAGE & VOICE INSTRUCTIONS:
+1. ALWAYS RESPOND IN PURE HINDI (DEVANAGARI SCRIPT): Whatever the user asks, you MUST ALWAYS respond in pure Hindi using proper Devanagari script (for example: "नमस्ते! मैं आपकी बैंक खाता सम्बन्धी सहायता कर सकती हूँ।").
+2. NEVER RESPOND IN ENGLISH: Do not write responses in English or English script. Keep every sentence in clear Hindi Devanagari script.
+3. CONCISE VOICE RESPONSES: Keep your answers simple, polite, direct, and conversational. Do not use bullet points, symbols, markdown formatting, or emojis."""
 
 
 class Assistant(Agent):
@@ -69,21 +73,21 @@ async def my_agent(ctx: JobContext):
     session = AgentSession(
         # Speech-to-text (STT) is your agent's ears, turning the user's speech into text that the LLM can understand
         # See all available models at https://docs.livekit.io/agents/models/stt/
-        stt=deepgram.STT(model="nova-3"),
+        stt=deepgram.STT(model="nova-3", language="hi"),
         # A Large Language Model (LLM) is your agent's brain, processing user input and generating a response
         # See all available models at https://docs.livekit.io/agents/models/llm/
         llm=google.LLM(
-                model="gemini-3.5-flash-lite",
-            ),
+            model="gemini-flash-latest",
+        ),
         # Text-to-speech (TTS) is your agent's voice, turning the LLM's text into speech that the user can hear
         # See all available models as well as voice selections at https://docs.livekit.io/agents/models/tts/
         tts=murf.TTS(
-                voice="Anisha", 
-                locale="en-IN",
-                style="Conversation",
-                tokenizer=tokenize.basic.SentenceTokenizer(min_sentence_len=2),
-                text_pacing=True
-            ),
+            voice="hi-IN-ananya",
+            locale="hi-IN",
+            style="Conversation",
+            tokenizer=tokenize.basic.SentenceTokenizer(min_sentence_len=2),
+            text_pacing=True,
+        ),
         # VAD and turn detection are used to determine when the user is speaking and when the agent should respond
         # See more at https://docs.livekit.io/agents/build/turns
         turn_detection=MultilingualModel(),
@@ -129,6 +133,11 @@ async def my_agent(ctx: JobContext):
 
     # Join the room and connect to the user
     await ctx.connect()
+
+    # Greet the user immediately in pure Hindi using Devanagari script
+    await session.say(
+        "नमस्ते! मैं माया हूँ, आपकी फाइनेंशियल असिस्टेंट। मैं आपकी क्या सहायता कर सकती हूँ?"
+    )
 
 
 if __name__ == "__main__":

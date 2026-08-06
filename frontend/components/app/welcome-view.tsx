@@ -1,20 +1,81 @@
 import { Button } from '@/components/ui/button';
 
-function WelcomeImage() {
+function CyberMicIcon() {
   return (
-    <svg
-      width="64"
-      height="64"
-      viewBox="0 0 64 64"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="text-fg0 mb-4 size-16"
-    >
-      <path
-        d="M15 24V40C15 40.7957 14.6839 41.5587 14.1213 42.1213C13.5587 42.6839 12.7956 43 12 43C11.2044 43 10.4413 42.6839 9.87868 42.1213C9.31607 41.5587 9 40.7957 9 40V24C9 23.2044 9.31607 22.4413 9.87868 21.8787C10.4413 21.3161 11.2044 21 12 21C12.7956 21 13.5587 21.3161 14.1213 21.8787C14.6839 22.4413 15 23.2044 15 24ZM22 5C21.2044 5 20.4413 5.31607 19.8787 5.87868C19.3161 6.44129 19 7.20435 19 8V56C19 56.7957 19.3161 57.5587 19.8787 58.1213C20.4413 58.6839 21.2044 59 22 59C22.7956 59 23.5587 58.6839 24.1213 58.1213C24.6839 57.5587 25 56.7957 25 56V8C25 7.20435 24.6839 6.44129 24.1213 5.87868C23.5587 5.31607 22.7956 5 22 5ZM32 13C31.2044 13 30.4413 13.3161 29.8787 13.8787C29.3161 14.4413 29 15.2044 29 16V48C29 48.7957 29.3161 49.5587 29.8787 50.1213C30.4413 50.6839 31.2044 51 32 51C32.7956 51 33.5587 50.6839 34.1213 50.1213C34.6839 49.5587 35 48.7957 35 48V16C35 15.2044 34.6839 14.4413 34.1213 13.8787C33.5587 13.3161 32.7956 13 32 13ZM42 21C41.2043 21 40.4413 21.3161 39.8787 21.8787C39.3161 22.4413 39 23.2044 39 24V40C39 40.7957 39.3161 41.5587 39.8787 42.1213C40.4413 42.6839 41.2043 43 42 43C42.7957 43 43.5587 42.6839 44.1213 42.1213C44.6839 41.5587 45 40.7957 45 40V24C45 23.2044 44.6839 22.4413 44.1213 21.8787C43.5587 21.3161 42.7957 21 42 21ZM52 17C51.2043 17 50.4413 17.3161 49.8787 17.8787C49.3161 18.4413 49 19.2044 49 20V44C49 44.7957 49.3161 45.5587 49.8787 46.1213C50.4413 46.6839 51.2043 47 52 47C52.7957 47 53.5587 46.6839 54.1213 46.1213C54.6839 45.5587 55 44.7957 55 44V20C55 19.2044 54.6839 18.4413 54.1213 17.8787C53.5587 17.3161 52.7957 17 52 17Z"
-        fill="currentColor"
-      />
-    </svg>
+    <div className="relative mb-6">
+      {/* Outer glow ring */}
+      <div className="absolute inset-0 -m-4 rounded-full animate-cyber-glow" />
+      <div className="relative">
+        <svg
+          width="72"
+          height="72"
+          viewBox="0 0 72 72"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="animate-float drop-shadow-[0_0_15px_rgb(var(--glow-cyan)/0.5)]"
+        >
+          {/* Mic body */}
+          <rect x="26" y="10" width="20" height="32" rx="10" stroke="url(#cyber-grad)" strokeWidth="2.5" fill="none" />
+          {/* Mic stand */}
+          <path d="M18 38C18 47.941 26.059 56 36 56C45.941 56 54 47.941 54 38" stroke="url(#cyber-grad)" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+          <line x1="36" y1="56" x2="36" y2="64" stroke="url(#cyber-grad)" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="28" y1="64" x2="44" y2="64" stroke="url(#cyber-grad)" strokeWidth="2.5" strokeLinecap="round" />
+          {/* Sound waves */}
+          <path d="M14 30C14 30 10 34 10 38C10 42 14 46 14 46" stroke="var(--neon-cyan)" strokeWidth="1.5" strokeLinecap="round" opacity="0.5" className="animate-neon-pulse" />
+          <path d="M58 30C58 30 62 34 62 38C62 42 58 46 58 46" stroke="var(--neon-magenta)" strokeWidth="1.5" strokeLinecap="round" opacity="0.5" className="animate-neon-pulse" style={{ animationDelay: '0.5s' }} />
+          <defs>
+            <linearGradient id="cyber-grad" x1="10" y1="10" x2="62" y2="64" gradientUnits="userSpaceOnUse">
+              <stop stopColor="var(--neon-cyan)" />
+              <stop offset="1" stopColor="var(--neon-magenta)" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function CyberGrid() {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* Grid background */}
+      <div className="cyber-grid-bg absolute inset-0 opacity-40" />
+      {/* Scanline overlay */}
+      <div className="cyber-scanline absolute inset-0" />
+      {/* Gradient vignette */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,var(--background)_70%)]" />
+      {/* Top neon line */}
+      <div className="absolute top-0 left-0 h-px w-full bg-gradient-to-r from-transparent via-neon-cyan to-transparent opacity-40" />
+      {/* Bottom neon line */}
+      <div className="absolute bottom-0 left-0 h-px w-full bg-gradient-to-r from-transparent via-neon-magenta to-transparent opacity-40" />
+    </div>
+  );
+}
+
+function StatusBar() {
+  return (
+    <div className="fixed bottom-5 left-0 flex w-full items-center justify-center">
+      <div className="glass-cyber flex items-center gap-3 rounded-full px-5 py-2">
+        <div className="relative flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-neon-green opacity-75" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-neon-green" />
+        </div>
+        <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+          System Online
+          <span className="mx-2 text-border">|</span>
+          Neural Link Ready
+          <span className="mx-2 text-border">|</span>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://murf.ai"
+            className="text-neon-cyan transition-colors hover:text-neon-magenta"
+          >
+            Murf Falcon TTS
+          </a>
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -29,37 +90,43 @@ export const WelcomeView = ({
   ref,
 }: React.ComponentProps<'div'> & WelcomeViewProps) => {
   return (
-    <div ref={ref}>
-      <section className="bg-background flex flex-col items-center justify-center text-center">
-        <WelcomeImage />
+    <div ref={ref} className="relative">
+      <CyberGrid />
 
-        <p className="text-foreground max-w-prose pt-1 leading-6 font-medium">
-          Chat live with your voice AI agent
+      <section className="relative z-10 flex flex-col items-center justify-center text-center">
+        <CyberMicIcon />
+
+        <h1 className="cyber-gradient-text mb-2 font-mono text-3xl font-black tracking-widest uppercase md:text-4xl">
+          Financial Services Voice AI
+        </h1>
+
+        <p className="neon-text-cyan mb-1 font-mono text-sm tracking-wider opacity-70">
+          &#47;&#47; Maya — Native Hindi AI Financial Assistant (Murf Divya Voice)
+        </p>
+
+        <p className="max-w-md text-muted-foreground text-sm leading-relaxed">
+          Ask about Banking, UPI, Micro-loans, Savings, PM Schemes & Insurance.
+          <br />
+          Powered by Murf Falcon Indian Voice (Pooja).
         </p>
 
         <Button
           size="lg"
           onClick={onStartCall}
-          className="mt-6 w-64 rounded-full font-mono text-xs font-bold tracking-wider uppercase"
+          className="neon-border group relative mt-8 w-72 cursor-pointer overflow-hidden rounded-full border-2 bg-transparent font-mono text-sm font-bold tracking-widest uppercase text-neon-cyan transition-all duration-300 hover:bg-neon-cyan/10 hover:shadow-[0_0_30px_rgb(var(--glow-cyan)/0.3)] active:scale-95"
         >
-          {startButtonText}
+          <span className="relative z-10 flex items-center gap-2">
+            <span className="inline-block h-2 w-2 rounded-full bg-neon-cyan animate-neon-pulse" />
+            {startButtonText}
+          </span>
         </Button>
+
+        <p className="mt-4 font-mono text-xs text-muted-foreground/50 tracking-wider">
+          [ PRESS TO INITIALIZE VOICE LINK ]
+        </p>
       </section>
 
-      <div className="fixed bottom-5 left-0 flex w-full items-center justify-center">
-        <p className="text-muted-foreground max-w-prose pt-1 text-xs leading-5 font-normal text-pretty md:text-sm">
-          Need help getting set up? Check out the{' '}
-          <a
-            target="_blank"
-            rel="noopener noreferrer"
-            href="https://docs.livekit.io/agents/start/voice-ai/"
-            className="underline"
-          >
-            Voice AI quickstart
-          </a>
-          .
-        </p>
-      </div>
+      <StatusBar />
     </div>
   );
 };
