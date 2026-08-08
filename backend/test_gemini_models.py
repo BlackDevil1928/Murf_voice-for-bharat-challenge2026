@@ -1,9 +1,11 @@
 import asyncio
+
 from dotenv import load_dotenv
-from livekit.plugins import google
 from livekit.agents import llm
+from livekit.plugins import google
 
 load_dotenv("G:/void/Murf2/murf-livekit-starter/backend/.env.local")
+
 
 async def test():
     models_to_test = ["gemini-1.5-flash", "gemini-1.5-flash-8b", "gemini-2.0-flash"]
@@ -20,5 +22,6 @@ async def test():
             print(f"SUCCESS: model={m} -> {len(text)} chars returned!")
         except Exception as e:
             print(f"FAILED: model={m} -> {e}")
+
 
 asyncio.run(test())

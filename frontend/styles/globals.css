@@ -39,13 +39,13 @@
   --sidebar-ring: oklch(0.78 0.18 195);
 
   /* Cyberpunk custom properties */
-  --neon-cyan: oklch(0.85 0.18 195);
-  --neon-magenta: oklch(0.72 0.25 330);
-  --neon-purple: oklch(0.60 0.25 295);
-  --neon-green: oklch(0.80 0.2 145);
-  --glow-cyan: 0 240 255;
-  --glow-magenta: 255 0 229;
-  --glow-purple: 140 80 255;
+  --neon-cyan: oklch(0.82 0.16 85);
+  --neon-magenta: oklch(0.72 0.15 180);
+  --neon-purple: oklch(0.65 0.15 60);
+  --neon-green: oklch(0.75 0.17 155);
+  --glow-cyan: 245 158 11;
+  --glow-magenta: 20 184 166;
+  --glow-purple: 217 119 6;
 }
 
 .dark {
@@ -211,7 +211,7 @@
 .glass-cyber {
   background: oklch(0.15 0.03 270 / 60%);
   backdrop-filter: blur(12px) saturate(150%);
-  border: 1px solid oklch(0.78 0.18 195 / 20%);
+  border: 1px solid oklch(0.82 0.16 85 / 20%);
 }
 
 .cyber-gradient-text {
@@ -223,8 +223,8 @@
 
 .cyber-grid-bg {
   background-image:
-    linear-gradient(oklch(0.78 0.18 195 / 5%) 1px, transparent 1px),
-    linear-gradient(90deg, oklch(0.78 0.18 195 / 5%) 1px, transparent 1px);
+    linear-gradient(oklch(0.82 0.16 85 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.82 0.16 85 / 5%) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 

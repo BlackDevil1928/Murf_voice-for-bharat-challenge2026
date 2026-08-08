@@ -1,4 +1,4 @@
-import { Public_Sans, Orbitron } from 'next/font/google';
+import { Public_Sans, Orbitron, Noto_Sans_Devanagari } from 'next/font/google';
 import localFont from 'next/font/local';
 import { headers } from 'next/headers';
 import { ThemeProvider } from '@/components/app/theme-provider';
@@ -16,6 +16,12 @@ const orbitron = Orbitron({
   variable: '--font-orbitron',
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800', '900'],
+});
+
+const notoDevanagari = Noto_Sans_Devanagari({
+  variable: '--font-noto-devanagari',
+  subsets: ['devanagari'],
+  weight: ['400', '500', '600', '700'],
 });
 
 const commitMono = localFont({
@@ -63,6 +69,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         publicSans.variable,
         commitMono.variable,
         orbitron.variable,
+        notoDevanagari.variable,
         'scroll-smooth font-sans antialiased'
       )}
     >

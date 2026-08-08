@@ -34,22 +34,22 @@ export interface AppConfig {
 
 export const APP_CONFIG_DEFAULTS: AppConfig = {
   companyName: 'RupeeWise AI',
-  pageTitle: 'Indian Financial Services Voice AI',
-  pageDescription: 'Your Indian Financial Assistant powered by Murf Falcon TTS — Banking, UPI, Loans & Financial Literacy',
+  pageTitle: 'RupeeWise AI — Your Financial Assistant',
+  pageDescription: 'AI-powered Financial Services Assistant for India — Banking, UPI, Loans & Government Schemes. Powered by Murf Falcon TTS.',
 
   supportsChatInput: true,
-  supportsVideoInput: true,
-  supportsScreenShare: true,
+  supportsVideoInput: false,
+  supportsScreenShare: false,
   isPreConnectBufferEnabled: true,
 
   logo: '/murf-logo.svg',
-  accent: '#00f0ff',
+  accent: '#F59E0B',
   logoDark: '/murf-logo-dark.svg',
-  accentDark: '#00f0ff',
-  startButtonText: 'Talk to Financial Assistant',
+  accentDark: '#F59E0B',
+  startButtonText: 'Talk to Maya',
   audioVisualizerType: 'aura',
-  audioVisualizerColor: '#00f0ff',
-  audioVisualizerColorDark: '#00f0ff',
+  audioVisualizerColor: '#F59E0B',
+  audioVisualizerColorDark: '#F59E0B',
 
   // optional: audio visualization configuration
   // audioVisualizerType: 'bar',
