@@ -35,7 +35,8 @@ export interface AppConfig {
 export const APP_CONFIG_DEFAULTS: AppConfig = {
   companyName: 'RupeeWise AI',
   pageTitle: 'RupeeWise AI — Your Financial Assistant',
-  pageDescription: 'AI-powered Financial Services Assistant for India — Banking, UPI, Loans & Government Schemes. Powered by Murf Falcon TTS.',
+  pageDescription:
+    'AI-powered Financial Services Assistant for India — Banking, UPI, Loans & Government Schemes. Powered by Murf Falcon TTS.',
 
   supportsChatInput: true,
   supportsVideoInput: false,

@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
 import { AnimatePresence, motion } from 'motion/react';
-import { useSessionContext, useAgent } from '@livekit/components-react';
+import { useAgent, useSessionContext } from '@livekit/components-react';
 import type { AppConfig } from '@/app-config';
 import { AgentSessionView_01 } from '@/components/agents-ui/blocks/agent-session-view-01';
 import { WelcomeView } from '@/components/app/welcome-view';
@@ -36,33 +36,52 @@ function StateOverlay() {
   if (!agentState) return null;
 
   return (
-    <div className="fixed top-10 left-1/2 -translate-x-1/2 z-50 glass-cyber rounded-full px-6 py-3 flex items-center gap-3">
+    <div className="glass-cyber fixed top-10 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full px-6 py-3">
       {agentState === 'initializing' && (
         <>
-          <div className="h-4 w-4 rounded-full border-2 border-neon-cyan border-t-transparent animate-spin" />
+          <div className="border-neon-cyan h-4 w-4 animate-spin rounded-full border-2 border-t-transparent" />
           <span className="text-sm font-medium">Connecting...</span>
         </>
       )}
       {agentState === 'listening' && (
         <>
-          <div className="h-3 w-3 rounded-full bg-neon-cyan animate-pulse" />
+          <div className="bg-neon-cyan h-3 w-3 animate-pulse rounded-full" />
           <span className="text-sm font-medium">Listening to you...</span>
         </>
       )}
       {agentState === 'thinking' && (
         <>
           <div className="flex gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-neon-cyan animate-bounce" style={{ animationDelay: '0ms' }} />
-            <span className="h-1.5 w-1.5 rounded-full bg-neon-cyan animate-bounce" style={{ animationDelay: '150ms' }} />
-            <span className="h-1.5 w-1.5 rounded-full bg-neon-cyan animate-bounce" style={{ animationDelay: '300ms' }} />
+            <span
+              className="bg-neon-cyan h-1.5 w-1.5 animate-bounce rounded-full"
+              style={{ animationDelay: '0ms' }}
+            />
+            <span
+              className="bg-neon-cyan h-1.5 w-1.5 animate-bounce rounded-full"
+              style={{ animationDelay: '150ms' }}
+            />
+            <span
+              className="bg-neon-cyan h-1.5 w-1.5 animate-bounce rounded-full"
+              style={{ animationDelay: '300ms' }}
+            />
           </div>
           <span className="text-sm font-medium">Thinking...</span>
         </>
       )}
       {agentState === 'speaking' && (
         <>
-          <svg className="h-4 w-4 text-neon-cyan animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5 10v4a2 2 0 002 2h2.586l3.707 3.707A1 1 0 0015 19V5a1 1 0 00-1.707-.707L9.586 8H7a2 2 0 00-2 2z" />
+          <svg
+            className="text-neon-cyan h-4 w-4 animate-pulse"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5 10v4a2 2 0 002 2h2.586l3.707 3.707A1 1 0 0015 19V5a1 1 0 00-1.707-.707L9.586 8H7a2 2 0 00-2 2z"
+            />
           </svg>
           <span className="text-sm font-medium">Maya is speaking...</span>
         </>
@@ -130,15 +149,15 @@ export function ViewController({ appConfig }: ViewControllerProps) {
           {...VIEW_MOTION_PROPS}
           className="fixed inset-0 flex flex-col items-center justify-center gap-6 text-center"
         >
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,oklch(0.82_0.16_85/0.1)_0%,var(--background)_70%)] pointer-events-none" />
-          <h2 className="text-3xl font-black tracking-tight cyber-gradient-text z-10 md:text-5xl">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,oklch(0.82_0.16_85/0.1)_0%,var(--background)_70%)]" />
+          <h2 className="cyber-gradient-text z-10 text-3xl font-black tracking-tight md:text-5xl">
             Call Ended
           </h2>
           <button
             onClick={() => {
               setHasConnected(false);
             }}
-            className="z-10 neon-border rounded-full px-8 py-3 font-bold uppercase tracking-widest text-neon-cyan hover:bg-neon-cyan/10 transition-colors"
+            className="neon-border text-neon-cyan hover:bg-neon-cyan/10 z-10 rounded-full px-8 py-3 font-bold tracking-widest uppercase transition-colors"
           >
             Start New Call
           </button>

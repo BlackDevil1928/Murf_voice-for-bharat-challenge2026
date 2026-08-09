@@ -43,10 +43,16 @@ export async function POST(req: Request) {
         { ignoreUnknownFields: true }
       );
     }
-      
-    // Generate participant token
+
     const participantName = 'user';
-    const participantIdentity = `voice_assistant_user_${Math.floor(Math.random() * 10_000)}`;
+
+    // Use cookie to maintain the same identity for a browser session (useful for returning caller demo)
+    const cookieHeader = req.headers.get('cookie') || '';
+    const match = cookieHeader.match(/participant_identity=([^;]+)/);
+    const participantIdentity = match
+      ? match[1]
+      : `voice_assistant_user_${Math.floor(Math.random() * 10_000)}`;
+
     const roomName = `voice_assistant_room_${Math.floor(Math.random() * 10_000)}`;
 
     const participantToken = await createParticipantToken(
@@ -64,6 +70,7 @@ export async function POST(req: Request) {
     };
     const headers = new Headers({
       'Cache-Control': 'no-store',
+      'Set-Cookie': `participant_identity=${participantIdentity}; Path=/; Max-Age=31536000; SameSite=Strict`,
     });
     return NextResponse.json(data, { headers });
   } catch (error) {

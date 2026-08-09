@@ -1,3 +1,4 @@
+import json
 import logging
 
 from dotenv import load_dotenv
@@ -12,8 +13,10 @@ from livekit.agents import (
     room_io,
     tokenize,
 )
+from livekit.agents.llm import function_tool
 from livekit.plugins import deepgram, google, murf, noise_cancellation, silero
-from livekit.plugins.turn_detector.multilingual import MultilingualModel
+
+import db
 
 logger = logging.getLogger("agent")
 
@@ -41,6 +44,8 @@ You are Maya, a Senior AI Financial Services Assistant at RupeeWise India. You s
 1. NEVER ask for or accept OTP, PIN, CVV, passwords, card numbers, or account numbers.
 2. NEVER promise or guarantee loan approval, scheme sanction, or financial returns.
 3. ESCALATION: If the user requests forbidden actions or a human advisor, say: "For security reasons, I cannot do this. Let me connect you to a senior financial manager, or you can call 1800-11-2211."
+4. ALWAYS ask for permission before saving any information using `save_caller_info`. If the user says no, do not save it.
+5. Use `get_caller_info` if you need to look up details about a returning user.
 
 [STYLE]
 - Short conversational sentences, 15 to 20 words max per sentence.
@@ -49,18 +54,49 @@ You are Maya, a Senior AI Financial Services Assistant at RupeeWise India. You s
 
 
 class Assistant(Agent):
-    def __init__(self) -> None:
+    def __init__(self, user_id: str) -> None:
         super().__init__(instructions=SYSTEM_PROMPT)
+        self.user_id = user_id
+
+    @function_tool(
+        description="Look up the current caller's previously saved info (name, language, facts)."
+    )
+    def get_caller_info(self) -> str:
+        user = db.get_user(self.user_id)
+        if user:
+            return json.dumps(user)
+        return "No previous info found. This is a new user."
+
+    @function_tool(
+        description="Save or update information about the current caller. ONLY call this if you have asked the user for permission to save their info and they agreed. Provide facts as a JSON string."
+    )
+    def save_caller_info(
+        self, name: str, language_preference: str, facts_json: str
+    ) -> str:
+        try:
+            facts = json.loads(facts_json)
+        except json.JSONDecodeError:
+            facts = {"raw": facts_json}
+        db.save_user(self.user_id, name, language_preference, facts)
+        return "Info saved successfully."
 
 
 server = AgentServer()
 
 
 def prewarm(proc: JobProcess):
-    proc.userdata["vad"] = silero.VAD.load()
+    # Use custom VAD settings to prevent cutting the user off too early and make it more sensitive
+    proc.userdata["vad"] = silero.VAD.load(
+        min_silence_duration=1.2, # wait longer before deciding the user finished speaking
+        min_speech_duration=0.05, # catch shorter speech
+        activation_threshold=0.3  # more sensitive
+    )
 
 
 server.setup_fnc = prewarm
+
+# Initialize DB on startup
+db.init_db()
 
 
 @server.rtc_session(agent_name="my-agent")
@@ -76,7 +112,7 @@ async def my_agent(ctx: JobContext):
         stt=deepgram.STT(model="nova-3", language="multi"),
         # LLM brain using Gemini
         llm=google.LLM(
-            model="gemini-flash-latest",
+            model="gemini-3.5-flash-lite",
         ),
         # TTS voice using Murf Falcon Anusha (hi-IN) voice
         tts=murf.TTS(
@@ -87,14 +123,16 @@ async def my_agent(ctx: JobContext):
             tokenizer=tokenize.basic.SentenceTokenizer(min_sentence_len=2),
             text_pacing=False,
         ),
-        turn_detection=MultilingualModel(),
         vad=ctx.proc.userdata["vad"],
         preemptive_generation=True,
     )
 
     # Start the session
+    participant = next(iter(ctx.room.remote_participants.values()), None)
+    user_id = participant.identity if participant else "unknown_user"
+
     await session.start(
-        agent=Assistant(),
+        agent=Assistant(user_id=user_id),
         room=ctx.room,
         room_options=room_io.RoomOptions(
             audio_input=room_io.AudioInputOptions(
@@ -111,10 +149,14 @@ async def my_agent(ctx: JobContext):
     # Join room and connect
     await ctx.connect()
 
-    # Day 2 Step 4: First-turn Greeting in Hindi
-    await session.say(
-        "नमस्ते! मैं माया हूँ, RupeeWise India से आपकी AI फाइनेंशियल असिस्टेंट। मैं आपकी बैंकिंग, UPI, या लोन सम्बन्धी क्या सहायता कर सकती हूँ?"
-    )
+    # Day 4: Dynamic First-turn Greeting based on DB lookup
+    user = db.get_user(user_id)
+    if user and user.get("name"):
+        greeting = f"नमस्ते {user['name']}, RupeeWise India में आपका फिर से स्वागत है! आज मैं आपकी कैसे मदद कर सकती हूँ?"
+    else:
+        greeting = "नमस्ते! मैं माया हूँ, RupeeWise India से आपकी AI फाइनेंशियल असिस्टेंट। मैं आपकी बैंकिंग, UPI, या लोन सम्बन्धी क्या सहायता कर सकती हूँ?"
+
+    await session.say(greeting)
 
 
 if __name__ == "__main__":
