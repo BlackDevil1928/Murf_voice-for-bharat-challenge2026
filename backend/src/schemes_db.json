@@ -1,0 +1,30 @@
+{
+  "pm_kisan": {
+    "name": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
+    "eligibility": "Small and marginal farmers who are Indian citizens and own cultivable land.",
+    "documents_required": ["Aadhaar Card", "Bank Account Details", "Land Ownership Records"],
+    "benefits": "₹6,000 per year in three equal installments.",
+    "last_updated": "2026-08-10"
+  },
+  "pm_jan_dhan": {
+    "name": "Pradhan Mantri Jan Dhan Yojana (PMJDY)",
+    "eligibility": "Any Indian citizen above 10 years of age who does not have a bank account.",
+    "documents_required": ["Aadhaar Card or PAN Card or Voter ID", "Passport size photograph"],
+    "benefits": "Zero balance savings account, Rupay Debit card, accidental insurance cover of ₹2 lakh.",
+    "last_updated": "2026-08-10"
+  },
+  "sukanya_samriddhi": {
+    "name": "Sukanya Samriddhi Yojana (SSY)",
+    "eligibility": "Parents or legal guardians of a girl child below 10 years of age.",
+    "documents_required": ["Birth Certificate of girl child", "Aadhaar Card of parent", "PAN Card of parent"],
+    "benefits": "High interest rate savings account for the girl child's education and marriage.",
+    "last_updated": "2026-08-10"
+  },
+  "mudra_loan": {
+    "name": "Pradhan Mantri MUDRA Yojana (PMMY)",
+    "eligibility": "Non-corporate, non-farm small/micro enterprises.",
+    "documents_required": ["Aadhaar Card", "PAN Card", "Business Registration Proof", "Bank Statement"],
+    "benefits": "Loans up to ₹10 lakh for income-generating activities.",
+    "last_updated": "2026-08-10"
+  }
+}

@@ -1,5 +1,7 @@
 import json
 import logging
+import os
+import random
 
 from dotenv import load_dotenv
 from livekit import rtc
@@ -46,6 +48,8 @@ You are Maya, a Senior AI Financial Services Assistant at RupeeWise India. You s
 3. ESCALATION: If the user requests forbidden actions or a human advisor, say: "For security reasons, I cannot do this. Let me connect you to a senior financial manager, or you can call 1800-11-2211."
 4. ALWAYS ask for permission before saving any information using `save_caller_info`. If the user says no, do not save it.
 5. Use `get_caller_info` if you need to look up details about a returning user.
+6. Use `lookup_scheme_details` to fetch real-time eligibility and document checklists for schemes. ALWAYS state the 'last updated' date from the data (e.g., "As of [date]...").
+7. GRACEFUL FAILURE: If a tool lookup fails or returns an error, NEVER invent data. Apologize and say the system is currently down and to try again later.
 
 [STYLE]
 - Short conversational sentences, 15 to 20 words max per sentence.
@@ -61,7 +65,7 @@ class Assistant(Agent):
     @function_tool(
         description="Look up the current caller's previously saved info (name, language, facts)."
     )
-    def get_caller_info(self) -> str:
+    async def get_caller_info(self) -> str:
         user = db.get_user(self.user_id)
         if user:
             return json.dumps(user)
@@ -70,7 +74,7 @@ class Assistant(Agent):
     @function_tool(
         description="Save or update information about the current caller. ONLY call this if you have asked the user for permission to save their info and they agreed. Provide facts as a JSON string."
     )
-    def save_caller_info(
+    async def save_caller_info(
         self, name: str, language_preference: str, facts_json: str
     ) -> str:
         try:
@@ -80,6 +84,26 @@ class Assistant(Agent):
         db.save_user(self.user_id, name, language_preference, facts)
         return "Info saved successfully."
 
+    @function_tool(
+        description="Look up eligibility and required documents for Indian government schemes (e.g., pm_kisan, pm_jan_dhan, sukanya_samriddhi, mudra_loan). Can also accept facts from get_caller_info to cross-reference eligibility."
+    )
+    async def lookup_scheme_details(self, scheme_id: str) -> str:
+        # Simulate a 20% chance of API failure to demonstrate graceful degradation
+        if random.random() < 0.2:
+            return "ERROR: API Timeout. The scheme database is currently down. Please inform the user gracefully that the system is unavailable right now."
+
+        # Fetch from local mock API
+        db_path = os.path.join(os.path.dirname(__file__), "schemes_db.json")
+        try:
+            with open(db_path, encoding="utf-8") as f:
+                schemes = json.load(f)
+            if scheme_id in schemes:
+                return json.dumps(schemes[scheme_id])
+            else:
+                return f"Scheme '{scheme_id}' not found. Available schemes: {', '.join(schemes.keys())}"
+        except Exception as e:
+            return f"ERROR: Database Error - {e}. Inform the user gracefully."
+
 
 server = AgentServer()
 
@@ -87,9 +111,9 @@ server = AgentServer()
 def prewarm(proc: JobProcess):
     # Use custom VAD settings to prevent cutting the user off too early and make it more sensitive
     proc.userdata["vad"] = silero.VAD.load(
-        min_silence_duration=1.2, # wait longer before deciding the user finished speaking
-        min_speech_duration=0.05, # catch shorter speech
-        activation_threshold=0.3  # more sensitive
+        min_silence_duration=1.2,  # wait longer before deciding the user finished speaking
+        min_speech_duration=0.05,  # catch shorter speech
+        activation_threshold=0.3,  # more sensitive
     )
 
 

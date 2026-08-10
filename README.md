@@ -36,6 +36,12 @@ flowchart LR
 
 ---
 
+## 10 Days of Voice Agents: Day 5 Note
+
+**Note on Day 5 Data Fetching:** For Day 5 of the challenge (Real-time Domain Data Tooling), this agent uses a hand-built local dataset (`schemes_db.json`) for scheme eligibility. There are currently no free, publicly accessible, unauthenticated REST APIs available for Indian government scheme eligibility checklists. The agent reads from this local dataset and simulates network latency and potential timeouts to demonstrate graceful tool failure.
+
+---
+
 ## Quickstart
 
 ### Prerequisites
