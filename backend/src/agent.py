@@ -152,11 +152,11 @@ async def my_agent(ctx: JobContext):
     )
 
     # Start the session
-    participant = next(iter(ctx.room.remote_participants.values()), None)
-    user_id = participant.identity if participant else "unknown_user"
-
+    # We delay fetching the participant until after connection/dialing
     await session.start(
-        agent=Assistant(user_id=user_id),
+        agent=Assistant(
+            user_id="pending"
+        ),  # We will update this if needed, but Assistant takes it on init. Better to just pass a placeholder. Wait, the user_id is used for saving/getting info!
         room=ctx.room,
         room_options=room_io.RoomOptions(
             audio_input=room_io.AudioInputOptions(
@@ -173,13 +173,72 @@ async def my_agent(ctx: JobContext):
     # Join room and connect
     await ctx.connect()
 
-    # Day 4: Dynamic First-turn Greeting based on DB lookup
-    user = db.get_user(user_id)
-    if user and user.get("name"):
-        greeting = f"नमस्ते {user['name']}, RupeeWise India में आपका फिर से स्वागत है! आज मैं आपकी कैसे मदद कर सकती हूँ?"
-    else:
-        greeting = "नमस्ते! मैं माया हूँ, RupeeWise India से आपकी AI फाइनेंशियल असिस्टेंट। मैं आपकी बैंकिंग, UPI, या लोन सम्बन्धी क्या सहायता कर सकती हूँ?"
+    # Check if this is an explicit outbound dispatch from our outbound.py script
+    is_outbound = False
+    phone_number = None
+    sip_trunk_id = None
+    if ctx.job.metadata:
+        try:
+            meta = json.loads(ctx.job.metadata)
+            phone_number = meta.get("phone_number")
+            sip_trunk_id = meta.get("sip_trunk_id")
+            if phone_number and sip_trunk_id:
+                is_outbound = True
+        except Exception:
+            pass
 
+    if is_outbound:
+        from livekit import api as lkapi
+
+        lk = lkapi.LiveKitAPI()
+        logger.info(f"Agent dialing {phone_number} using trunk {sip_trunk_id}...")
+        try:
+            await lk.sip.create_sip_participant(
+                lkapi.CreateSIPParticipantRequest(
+                    sip_trunk_id=sip_trunk_id,
+                    sip_call_to=phone_number,
+                    room_name=ctx.room.name,
+                    participant_identity=f"phone_{phone_number}",
+                    wait_until_answered=True,
+                )
+            )
+            logger.info("User answered!")
+        except Exception as e:
+            logger.error(f"Failed to dial: {e}")
+        finally:
+            await lk.aclose()
+
+    # Now find the participant
+    participant = next(iter(ctx.room.remote_participants.values()), None)
+    user_id = participant.identity if participant else "unknown_user"
+
+    # Update the assistant's user_id dynamically now that we know who it is
+    session.current_agent.user_id = user_id
+
+    # Detect if this is an outbound phone call (SIP)
+    is_sip = is_outbound or (
+        participant and participant.kind == rtc.ParticipantKind.PARTICIPANT_KIND_SIP
+    )
+
+    user = db.get_user(user_id)
+
+    # Day 6: Outbound Call Greeting
+    if is_sip:
+        if user and user.get("name"):
+            greeting = f"नमस्ते {user['name']}! मैं माया हूँ, RupeeWise India से। मैं आपको यह याद दिलाने के लिए कॉल कर रही हूँ कि आपकी PM Kisan योजना की समय सीमा नज़दीक है। अगर आप इस कॉल को रोकना चाहते हैं, तो आप अपना फोन काट सकते हैं।"
+        else:
+            greeting = "नमस्ते! मैं माया हूँ, RupeeWise India से। मैं आपको यह याद दिलाने के लिए कॉल कर रही हूँ कि आपकी PM Kisan योजना की समय सीमा नज़दीक है। अगर आप इस कॉल को रोकना चाहते हैं, तो आप अपना फोन काट सकते हैं।"
+    else:
+        # Day 4: Dynamic First-turn Greeting based on DB lookup
+        if user and user.get("name"):
+            greeting = f"नमस्ते {user['name']}, RupeeWise India में आपका फिर से स्वागत है! आज मैं आपकी कैसे मदद कर सकती हूँ?"
+        else:
+            greeting = "नमस्ते! मैं माया हूँ, RupeeWise India से आपकी AI फाइनेंशियल असिस्टेंट। मैं आपकी बैंकिंग, UPI, या लोन सम्बन्धी क्या सहायता कर सकती हूँ?"
+
+    # Append greeting to chat context so the LLM remembers what it just said
+    new_chat_ctx = session.current_agent.chat_ctx.copy()
+    new_chat_ctx.add_message(role="assistant", content=greeting)
+    await session.current_agent.update_chat_ctx(new_chat_ctx)
     await session.say(greeting)
 
 
