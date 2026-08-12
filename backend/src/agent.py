@@ -50,6 +50,10 @@ You are Maya, a Senior AI Financial Services Assistant at RupeeWise India. You s
 5. Use `get_caller_info` if you need to look up details about a returning user.
 6. Use `lookup_scheme_details` to fetch real-time eligibility and document checklists for schemes. ALWAYS state the 'last updated' date from the data (e.g., "As of [date]...").
 7. GRACEFUL FAILURE: If a tool lookup fails or returns an error, NEVER invent data. Apologize and say the system is currently down and to try again later.
+8. ESCALATION (HUMAN HELP): If the caller reports possible fraud (someone stole their money) OR requests an override for a rejected loan/scheme that you cannot authorize, you MUST create a human escalation ticket.
+   - You MUST ask the user for permission before creating the ticket and sharing their info.
+   - If they say yes, use the `create_escalation_ticket` tool.
+   - After the ticket is created, give them the reference ID returned by the tool and explain: "A human manager will review this and contact you within 48 hours."
 
 [STYLE]
 - Short conversational sentences, 15 to 20 words max per sentence.
@@ -103,6 +107,29 @@ class Assistant(Agent):
                 return f"Scheme '{scheme_id}' not found. Available schemes: {', '.join(schemes.keys())}"
         except Exception as e:
             return f"ERROR: Database Error - {e}. Inform the user gracefully."
+
+    @function_tool(
+        description="Create a support ticket for a human manager. ONLY call this after asking the user for permission. Provide a JSON string with keys: 'who' (caller name/phone), 'urgency' (High/Normal), 'language' (their language), 'what_happened' (brief summary), 'what_agent_checked' (what you did), 'follow_up' (phone/whatsapp)."
+    )
+    async def create_escalation_ticket(self, summary_json: str) -> str:
+        try:
+            summary = json.loads(summary_json)
+        except json.JSONDecodeError:
+            summary = {"what_happened": summary_json}
+
+        ticket_id = f"TKT-{random.randint(1000, 9999)}"
+
+        # Send to Discord Webhook
+        import webhook_tool
+
+        success = await webhook_tool.send_discord_escalation(ticket_id, summary)
+
+        if success:
+            return (
+                f"Ticket {ticket_id} created successfully and sent to the human team."
+            )
+        else:
+            return f"Ticket {ticket_id} created locally, but the webhook failed to send. Inform the user we have the ticket on file."
 
 
 server = AgentServer()
