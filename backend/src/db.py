@@ -22,6 +22,17 @@ def init_db():
                 last_interaction TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS calls (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                duration_seconds INTEGER,
+                channel TEXT,
+                outcome TEXT,
+                failure_type TEXT,
+                language TEXT
+            )
+        """)
         conn.commit()
 
 
@@ -57,3 +68,26 @@ def get_user(user_id: str) -> Optional[dict[str, Any]]:
                 "last_interaction": row["last_interaction"],
             }
         return None
+
+
+def log_call(
+    duration_seconds: int, channel: str, outcome: str, failure_type: str, language: str
+):
+    logger.info(f"Logging call: {outcome} ({failure_type})")
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            """
+            INSERT INTO calls (duration_seconds, channel, outcome, failure_type, language)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (duration_seconds, channel, outcome, failure_type, language),
+        )
+        conn.commit()
+
+
+def get_call_analytics():
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.execute("SELECT * FROM calls ORDER BY timestamp DESC")
+        rows = cur.fetchall()
+        return [dict(row) for row in rows]

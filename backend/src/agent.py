@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import random
+import time
 
 from dotenv import load_dotenv
 from livekit import rtc
@@ -65,6 +66,10 @@ class Assistant(Agent):
     def __init__(self, user_id: str) -> None:
         super().__init__(instructions=SYSTEM_PROMPT)
         self.user_id = user_id
+        self.call_state = {
+            "outcome": "Failed",
+            "failure_type": "Incomplete / User Hung Up",
+        }
 
     @function_tool(
         description="Look up the current caller's previously saved info (name, language, facts)."
@@ -131,6 +136,14 @@ class Assistant(Agent):
         else:
             return f"Ticket {ticket_id} created locally, but the webhook failed to send. Inform the user we have the ticket on file."
 
+    @function_tool(
+        description="Mark the current call as successful. Call this tool ONLY when the user has received the information they needed (e.g. scheme details) OR when you successfully created an escalation ticket for them. Pass a brief reason for success."
+    )
+    async def mark_call_successful(self, reason: str) -> str:
+        self.call_state["outcome"] = "Success"
+        self.call_state["failure_type"] = reason
+        return "Call marked as successful."
+
 
 server = AgentServer()
 
@@ -156,6 +169,8 @@ async def my_agent(ctx: JobContext):
     ctx.log_context_fields = {
         "room": ctx.room.name,
     }
+
+    call_start_time = time.time()
 
     # Set up a voice AI pipeline using Murf Falcon, Gemini, Deepgram, and LiveKit turn detector
     session = AgentSession(
@@ -248,6 +263,24 @@ async def my_agent(ctx: JobContext):
     )
 
     user = db.get_user(user_id)
+
+    @ctx.room.on("disconnected")
+    def on_disconnected(*args, **kwargs):
+        duration = int(time.time() - call_start_time)
+        channel = "SIP Phone" if is_sip else "Web Browser"
+        language = "Hindi/English"
+        outcome = session.current_agent.call_state["outcome"]
+        failure_type = session.current_agent.call_state["failure_type"]
+        if outcome == "Success":
+            failure_type = ""
+
+        db.log_call(
+            duration_seconds=duration,
+            channel=channel,
+            outcome=outcome,
+            failure_type=failure_type,
+            language=language,
+        )
 
     # Day 6: Outbound Call Greeting
     if is_sip:

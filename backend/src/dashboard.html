@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Call Analytics Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 p-8">
+    <div class="max-w-6xl mx-auto">
+        <h1 class="text-3xl font-bold mb-8 text-amber-600">Maya: Call Analytics Dashboard</h1>
+        
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+                <h3 class="text-gray-500 text-sm font-medium">Total Calls</h3>
+                <p id="totalCalls" class="text-3xl font-bold mt-2">0</p>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow border border-green-200">
+                <h3 class="text-gray-500 text-sm font-medium">Successful Calls</h3>
+                <p id="successCalls" class="text-3xl font-bold text-green-600 mt-2">0</p>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow border border-red-200">
+                <h3 class="text-gray-500 text-sm font-medium">Failed Calls</h3>
+                <p id="failedCalls" class="text-3xl font-bold text-red-600 mt-2">0</p>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow border border-blue-200">
+                <h3 class="text-gray-500 text-sm font-medium">Success Rate</h3>
+                <p id="successRate" class="text-3xl font-bold text-blue-600 mt-2">0%</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h3 class="font-bold mb-4">Failure Reasons</h3>
+                <div class="relative h-64 w-full">
+                    <canvas id="failureChart"></canvas>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h3 class="font-bold mb-4">Recent Calls</h3>
+                <div class="overflow-y-auto h-64">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="pb-2">Time</th>
+                                <th class="pb-2">Channel</th>
+                                <th class="pb-2">Duration</th>
+                                <th class="pb-2">Outcome</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentCallsBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let failureChart = null;
+
+        async function fetchStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                
+                document.getElementById('totalCalls').innerText = data.total;
+                document.getElementById('successCalls').innerText = data.successful;
+                document.getElementById('failedCalls').innerText = data.failed;
+                document.getElementById('successRate').innerText = data.success_rate + '%';
+
+                // Update Table
+                const tbody = document.getElementById('recentCallsBody');
+                tbody.innerHTML = '';
+                data.recent_calls.forEach(call => {
+                    const tr = document.createElement('tr');
+                    tr.className = "border-b";
+                    const isSuccess = call.outcome === 'Success';
+                    const outcomeColor = isSuccess ? 'text-green-600' : 'text-red-600';
+                    const failureText = call.failure_type ? ` <span class="text-xs text-gray-500">(${call.failure_type})</span>` : '';
+                    
+                    tr.innerHTML = `
+                        <td class="py-2">${new Date(call.timestamp + "Z").toLocaleString()}</td>
+                        <td class="py-2">${call.channel}</td>
+                        <td class="py-2">${call.duration_seconds}s</td>
+                        <td class="py-2 font-medium ${outcomeColor}">${call.outcome}${failureText}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                // Update Chart
+                const labels = Object.keys(data.failure_types);
+                const values = Object.values(data.failure_types);
+                
+                if (failureChart) {
+                    failureChart.destroy();
+                }
+                
+                const ctx = document.getElementById('failureChart').getContext('2d');
+                failureChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels.length ? labels : ['No Failures'],
+                        datasets: [{
+                            data: values.length ? values : [1],
+                            backgroundColor: ['#ef4444', '#f97316', '#eab308', '#3b82f6', '#d1d5db']
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            } catch (err) {
+                console.error("Failed to fetch stats", err);
+            }
+        }
+
+        fetchStats();
+        setInterval(fetchStats, 3000); // Live update every 3 seconds
+    </script>
+</body>
+</html>
