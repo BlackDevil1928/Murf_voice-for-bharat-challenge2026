@@ -63,13 +63,10 @@ You are Maya, a Senior AI Financial Services Assistant at RupeeWise India. You s
 
 
 class Assistant(Agent):
-    def __init__(self, user_id: str) -> None:
+    def __init__(self, user_id: str, call_state: dict) -> None:
         super().__init__(instructions=SYSTEM_PROMPT)
         self.user_id = user_id
-        self.call_state = {
-            "outcome": "Failed",
-            "failure_type": "Incomplete / User Hung Up",
-        }
+        self.call_state = call_state
 
     @function_tool(
         description="Look up the current caller's previously saved info (name, language, facts)."
@@ -107,6 +104,8 @@ class Assistant(Agent):
             with open(db_path, encoding="utf-8") as f:
                 schemes = json.load(f)
             if scheme_id in schemes:
+                self.call_state["outcome"] = "Success"
+                self.call_state["failure_type"] = f"Provided {scheme_id} info"
                 return json.dumps(schemes[scheme_id])
             else:
                 return f"Scheme '{scheme_id}' not found. Available schemes: {', '.join(schemes.keys())}"
@@ -130,19 +129,13 @@ class Assistant(Agent):
         success = await webhook_tool.send_discord_escalation(ticket_id, summary)
 
         if success:
+            self.call_state["outcome"] = "Success"
+            self.call_state["failure_type"] = f"Created {ticket_id}"
             return (
                 f"Ticket {ticket_id} created successfully and sent to the human team."
             )
         else:
             return f"Ticket {ticket_id} created locally, but the webhook failed to send. Inform the user we have the ticket on file."
-
-    @function_tool(
-        description="Mark the current call as successful. Call this tool ONLY when the user has received the information they needed (e.g. scheme details) OR when you successfully created an escalation ticket for them. Pass a brief reason for success."
-    )
-    async def mark_call_successful(self, reason: str) -> str:
-        self.call_state["outcome"] = "Success"
-        self.call_state["failure_type"] = reason
-        return "Call marked as successful."
 
 
 server = AgentServer()
@@ -171,6 +164,7 @@ async def my_agent(ctx: JobContext):
     }
 
     call_start_time = time.time()
+    call_state = {"outcome": "Failed", "failure_type": "Incomplete / User Hung Up"}
 
     # Set up a voice AI pipeline using Murf Falcon, Gemini, Deepgram, and LiveKit turn detector
     session = AgentSession(
@@ -197,7 +191,7 @@ async def my_agent(ctx: JobContext):
     # We delay fetching the participant until after connection/dialing
     await session.start(
         agent=Assistant(
-            user_id="pending"
+            user_id="pending", call_state=call_state
         ),  # We will update this if needed, but Assistant takes it on init. Better to just pass a placeholder. Wait, the user_id is used for saving/getting info!
         room=ctx.room,
         room_options=room_io.RoomOptions(
@@ -269,8 +263,8 @@ async def my_agent(ctx: JobContext):
         duration = int(time.time() - call_start_time)
         channel = "SIP Phone" if is_sip else "Web Browser"
         language = "Hindi/English"
-        outcome = session.current_agent.call_state["outcome"]
-        failure_type = session.current_agent.call_state["failure_type"]
+        outcome = call_state["outcome"]
+        failure_type = call_state["failure_type"]
         if outcome == "Success":
             failure_type = ""
 
