@@ -83,7 +83,7 @@ function StateOverlay() {
               d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5 10v4a2 2 0 002 2h2.586l3.707 3.707A1 1 0 0015 19V5a1 1 0 00-1.707-.707L9.586 8H7a2 2 0 00-2 2z"
             />
           </svg>
-          <span className="text-sm font-medium">Maya is speaking...</span>
+          <span className="text-sm font-medium">Agent is speaking...</span>
         </>
       )}
     </div>

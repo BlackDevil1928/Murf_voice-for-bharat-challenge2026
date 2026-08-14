@@ -10,8 +10,10 @@ from livekit.agents import (
     Agent,
     AgentServer,
     AgentSession,
+    ChatContext,
     JobContext,
     JobProcess,
+    RunContext,
     cli,
     room_io,
     tokenize,
@@ -49,7 +51,7 @@ You are Maya, a Senior AI Financial Services Assistant at RupeeWise India. You s
 3. ESCALATION: If the user requests forbidden actions or a human advisor, say: "For security reasons, I cannot do this. Let me connect you to a senior financial manager, or you can call 1800-11-2211."
 4. ALWAYS ask for permission before saving any information using `save_caller_info`. If the user says no, do not save it.
 5. Use `get_caller_info` if you need to look up details about a returning user.
-6. Use `lookup_scheme_details` to fetch real-time eligibility and document checklists for schemes. ALWAYS state the 'last updated' date from the data (e.g., "As of [date]...").
+6. If the user asks detailed questions about government schemes (PM Kisan, PM Jan Dhan, Sukanya Samriddhi, Mudra Loan), you MUST use the `transfer_to_scheme_specialist` tool to hand them over to our specialist agent.
 7. GRACEFUL FAILURE: If a tool lookup fails or returns an error, NEVER invent data. Apologize and say the system is currently down and to try again later.
 8. ESCALATION (HUMAN HELP): If the caller reports possible fraud (someone stole their money) OR requests an override for a rejected loan/scheme that you cannot authorize, you MUST create a human escalation ticket.
    - You MUST ask the user for permission before creating the ticket and sharing their info.
@@ -60,6 +62,68 @@ You are Maya, a Senior AI Financial Services Assistant at RupeeWise India. You s
 - Short conversational sentences, 15 to 20 words max per sentence.
 - No bullet points, numbered lists, markdown, brackets, or emojis.
 - Speak naturally for voice output, not for screen reading."""
+
+
+SCHEME_SPECIALIST_PROMPT = """[IDENTITY]
+You are Aman, the Government Scheme Specialist at RupeeWise India. You speak in a polite, authoritative, and helpful tone.
+
+[OBJECTIVES]
+1. Help users exclusively with government schemes (PM Jan Dhan Yojana, PM Kisan, Sukanya Samriddhi, Mudra Loan).
+2. Clarify eligibility, required documents, and benefits.
+
+[LANGUAGE]
+- Start in Hindi, but match the user's language if they speak English.
+
+[GUARDRAILS]
+1. ONLY answer questions about government schemes. If the user asks about general banking, UPI, or other topics, tell them they need to speak to Maya, the general assistant.
+2. Use `lookup_scheme_details` to fetch real-time eligibility and document checklists.
+3. NEVER invent data. If a scheme is not in your database, apologize.
+
+[STYLE]
+- Short conversational sentences. No markdown or bullet points. Speak naturally."""
+
+
+class SchemeSpecialistAgent(Agent):
+    def __init__(
+        self, chat_ctx: ChatContext | None = None, call_state: dict | None = None
+    ) -> None:
+        super().__init__(
+            instructions=SCHEME_SPECIALIST_PROMPT,
+            chat_ctx=chat_ctx,
+            llm=google.LLM(model="gemini-3.5-flash-lite"),
+            tts=murf.TTS(
+                voice="hi-IN-aman",
+                locale="hi-IN",
+                style="Conversational",
+                model="FALCON",
+                tokenizer=tokenize.basic.SentenceTokenizer(min_sentence_len=2),
+                text_pacing=False,
+            ),
+        )
+        self.call_state = call_state or {
+            "outcome": "Failed",
+            "failure_type": "Incomplete",
+        }
+
+    async def on_enter(self) -> None:
+        await self.session.say("Namaste, main Aman hoon, Government Scheme Specialist. Aap kaunsi yojana ke baare mein jaanna chahte hain?")
+
+    @function_tool(
+        description="Look up eligibility and required documents for Indian government schemes (e.g., pm_kisan, pm_jan_dhan, sukanya_samriddhi, mudra_loan)."
+    )
+    async def lookup_scheme_details(self, scheme_id: str) -> str:
+        db_path = os.path.join(os.path.dirname(__file__), "schemes_db.json")
+        try:
+            with open(db_path, encoding="utf-8") as f:
+                schemes = json.load(f)
+            if scheme_id in schemes:
+                self.call_state["outcome"] = "Success"
+                self.call_state["failure_type"] = f"Provided {scheme_id} info"
+                return json.dumps(schemes[scheme_id])
+            else:
+                return f"Scheme '{scheme_id}' not found. Available schemes: {', '.join(schemes.keys())}"
+        except Exception as e:
+            return f"ERROR: Database Error - {e}. Inform the user gracefully."
 
 
 class Assistant(Agent):
@@ -90,27 +154,19 @@ class Assistant(Agent):
         db.save_user(self.user_id, name, language_preference, facts)
         return "Info saved successfully."
 
-    @function_tool(
-        description="Look up eligibility and required documents for Indian government schemes (e.g., pm_kisan, pm_jan_dhan, sukanya_samriddhi, mudra_loan). Can also accept facts from get_caller_info to cross-reference eligibility."
-    )
-    async def lookup_scheme_details(self, scheme_id: str) -> str:
-        # Simulate a 20% chance of API failure to demonstrate graceful degradation
-        if random.random() < 0.2:
-            return "ERROR: API Timeout. The scheme database is currently down. Please inform the user gracefully that the system is unavailable right now."
-
-        # Fetch from local mock API
-        db_path = os.path.join(os.path.dirname(__file__), "schemes_db.json")
-        try:
-            with open(db_path, encoding="utf-8") as f:
-                schemes = json.load(f)
-            if scheme_id in schemes:
-                self.call_state["outcome"] = "Success"
-                self.call_state["failure_type"] = f"Provided {scheme_id} info"
-                return json.dumps(schemes[scheme_id])
-            else:
-                return f"Scheme '{scheme_id}' not found. Available schemes: {', '.join(schemes.keys())}"
-        except Exception as e:
-            return f"ERROR: Database Error - {e}. Inform the user gracefully."
+    @function_tool
+    async def transfer_to_scheme_specialist(
+        self, context: RunContext
+    ):
+        """Transfer the user to the Government Scheme Specialist for questions about PM Kisan, Jan Dhan Yojana, Sukanya Samriddhi, or Mudra Loan."""
+        specialist = SchemeSpecialistAgent(
+            chat_ctx=self.chat_ctx.copy(exclude_instructions=True),
+            call_state=self.call_state,
+        )
+        return (
+            specialist,
+            "I will connect you to our government scheme specialist, Aman.",
+        )
 
     @function_tool(
         description="Create a support ticket for a human manager. ONLY call this after asking the user for permission. Provide a JSON string with keys: 'who' (caller name/phone), 'urgency' (High/Normal), 'language' (their language), 'what_happened' (brief summary), 'what_agent_checked' (what you did), 'follow_up' (phone/whatsapp)."
@@ -142,11 +198,11 @@ server = AgentServer()
 
 
 def prewarm(proc: JobProcess):
-    # Use custom VAD settings to prevent cutting the user off too early and make it more sensitive
+    # Tune VAD to prevent background noise from falsely interrupting the agent
     proc.userdata["vad"] = silero.VAD.load(
-        min_silence_duration=1.2,  # wait longer before deciding the user finished speaking
-        min_speech_duration=0.05,  # catch shorter speech
-        activation_threshold=0.3,  # more sensitive
+        min_silence_duration=1.0,
+        min_speech_duration=0.15,  # require longer speech to trigger interruption
+        activation_threshold=0.6,  # less sensitive to background noise
     )
 
 
@@ -176,7 +232,7 @@ async def my_agent(ctx: JobContext):
         ),
         # TTS voice using Murf Falcon Anusha (hi-IN) voice
         tts=murf.TTS(
-            voice="Anusha",
+            voice="en-IN-anusha",
             locale="hi-IN",
             style="Conversational",
             model="FALCON",
